@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>投資組合資產配置與再平衡試算器</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="disclaimer-bar" role="note" aria-label="合規警語">
+    <div class="container disclaimer-inner">
+      <span class="disclaimer-badge">警語</span>
+      <p>純為個人目標比例試算工具，不構成任何個股買賣建議</p>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1 class="site-title">投資組合資產配置與再平衡試算器</h1>
+        <p class="site-subtitle">比較實際佔比與目標佔比，快速試算回到目標配置所需的調整金額（僅供假資料試算）</p>
+      </div>
+      <div class="header-pills" aria-label="目前模式與計價幣別">
+        <span id="header-mode-pill" class="status-pill">目前模式：標準再平衡</span>
+        <span class="currency-pill">幣別：TWD (NT$)</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="weight-warning" class="alert alert-warning" role="alert" aria-live="polite" hidden>
+      <span class="alert-icon" aria-hidden="true">!</span>
+      <div class="alert-body">
+        <strong>目標權重總和不等於 100.0%</strong>
+        <span id="weight-warning-detail">目前總和為 0.0%（差額 0.0%），請調整至 100.0%。</span>
+      </div>
+    </div>
+
+    <div id="status-message" class="alert alert-info" role="status" aria-live="polite" hidden>
+      <span id="status-message-text"></span>
+      <button type="button" id="status-message-close" class="alert-close" aria-label="關閉訊息">&times;</button>
+    </div>
+
+    <section class="summary-grid" aria-label="投資組合摘要">
+      <article class="summary-card">
+        <p class="summary-label">目前總資產</p>
+        <p id="summary-total" class="summary-value">NT$ 1,000,000</p>
+        <p id="summary-total-note" class="summary-note">共 4 項資產</p>
+      </article>
+      <article class="summary-card">
+        <p class="summary-label">目標權重總和</p>
+        <p id="summary-target-sum" class="summary-value is-ok">100.0%</p>
+        <p id="summary-target-note" class="summary-note">已達 100.0% 標準</p>
+      </article>
+      <article class="summary-card">
+        <p class="summary-label">目前試算模式</p>
+        <p id="summary-mode" class="summary-value summary-value-sm">標準再平衡</p>
+        <p id="summary-mode-note" class="summary-note">以現有總資產調整買賣差額</p>
+      </article>
+      <article class="summary-card">
+        <p class="summary-label">預估調整總額</p>
+        <p id="summary-adjust-value" class="summary-value">NT$ 0</p>
+        <p id="summary-adjust-note" class="summary-note">增加 NT$ 0 / 減少 NT$ 0</p>
+      </article>
+    </section>
+
+    <nav class="tabs-nav" aria-label="功能分頁">
+      <button type="button" class="tab-btn is-active" id="tab-overview" role="tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">總覽與圖表</button>
+      <button type="button" class="tab-btn" id="tab-edit" role="tab" aria-selected="false" aria-controls="panel-edit" data-tab="edit">資產配置編輯</button>
+      <button type="button" class="tab-btn" id="tab-tools" role="tab" aria-selected="false" aria-controls="panel-tools" data-tab="tools">範本與資料備份</button>
+    </nav>
+
+    <section id="panel-overview" class="tab-panel" role="tabpanel" aria-labelledby="tab-overview" data-panel="overview">
+      <section class="panel chart-panel" aria-labelledby="chart-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="chart-heading" class="panel-title">實際佔比 vs. 目標佔比</h2>
+            <p class="panel-desc">藍色為實際佔比，深青綠色為目標佔比</p>
+          </div>
+          <div class="chart-legend" aria-label="圖表圖例">
+            <span class="legend-item"><span class="legend-swatch swatch-actual"></span>實際佔比</span>
+            <span class="legend-item"><span class="legend-swatch swatch-target"></span>目標佔比</span>
+          </div>
+        </div>
+        <div id="chart-container" class="chart-container"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="suggestion-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="suggestion-heading" class="panel-title">再平衡調整建議總結</h2>
+            <p class="panel-desc">僅顯示標的、權重差距與買賣建議金額</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="suggestion-table">
+            <thead>
+              <tr><th scope="col">標的</th><th scope="col">權重差距</th><th scope="col">買賣建議</th></tr>
+            </thead>
+            <tbody id="suggestion-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section id="panel-edit" class="tab-panel" role="tabpanel" aria-labelledby="tab-edit" data-panel="edit" hidden>
+      <section class="panel controls-panel" aria-label="試算模式與新增資金">
+        <div class="controls-row">
+          <div class="mode-group" role="radiogroup" aria-label="再平衡計算模式">
+            <button type="button" id="mode-standard" class="mode-btn is-active" role="radio" aria-checked="true" data-mode="standard">標準再平衡</button>
+            <button type="button" id="mode-cashflow" class="mode-btn" role="radio" aria-checked="false" data-mode="cashflow">投入新資金再平衡</button>
+          </div>
+          <div id="new-cash-group" class="new-cash-group" hidden>
+            <label for="new-cash-input" class="input-label">新增資金（NT$）</label>
+            <input type="number" id="new-cash-input" class="field-input field-input-amount" min="0" step="1000" inputmode="decimal" value="0" placeholder="例如 100000">
+          </div>
+        </div>
+        <p id="mode-hint" class="mode-hint">標準再平衡：依據現有總資產與目標權重計算買賣差額。</p>
+      </section>
+
+      <section class="panel assets-panel" aria-labelledby="assets-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="assets-heading" class="panel-title">資產配置編輯與再平衡明細</h2>
+            <p class="panel-desc">直接修改名稱、目前市值或目標權重即可即時試算；權重差距為「目標 − 實際」</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="assets-table" aria-describedby="assets-heading">
+            <thead><tr>
+              <th scope="col" class="col-name">標的名稱</th>
+              <th scope="col" class="col-num">目前市值 (NT$)</th>
+              <th scope="col" class="col-num">實際權重</th>
+              <th scope="col" class="col-num">目標權重 (%)</th>
+              <th scope="col" class="col-num">權重差距<br><span class="th-sub">目標 − 實際</span></th>
+              <th scope="col" id="col-target-value-header" class="col-num">目標市值 (NT$)</th>
+              <th scope="col" id="col-diff-header" class="col-num">建議調整 (NT$)</th>
+              <th scope="col" class="col-actions">操作</th>
+            </tr></thead>
+            <tbody id="assets-tbody"></tbody>
+            <tfoot><tr class="summary-row">
+              <th scope="row" class="col-name">合計</th>
+              <td id="foot-total-value" class="col-num mono">NT$ 1,000,000</td>
+              <td id="foot-actual-sum" class="col-num mono">100.0%</td>
+              <td id="foot-target-sum" class="col-num mono">100.0%</td>
+              <td id="foot-gap-sum" class="col-num mono">0.0%</td>
+              <td id="foot-target-value-sum" class="col-num mono">NT$ 1,000,000</td>
+              <td id="foot-diff-sum" class="col-num mono">NT$ 0</td>
+              <td class="col-actions"></td>
+            </tr></tfoot>
+          </table>
+        </div>
+        <div id="assets-empty" class="empty-state" hidden>
+          <p>目前沒有資產項目，請新增標的或套用範本。</p>
+        </div>
+        <form id="add-asset-form" class="add-asset-form" novalidate>
+          <h3 class="add-form-title">新增資產</h3>
+          <div class="add-form-grid">
+            <div class="form-field"><label for="new-asset-name" class="input-label">標的名稱</label><input type="text" id="new-asset-name" class="field-input" maxlength="40" placeholder="例如：00878、VT、定存" required></div>
+            <div class="form-field"><label for="new-asset-value" class="input-label">目前市值 (NT$)</label><input type="number" id="new-asset-value" class="field-input" min="0" step="1000" inputmode="decimal" placeholder="例如：50000" required></div>
+            <div class="form-field"><label for="new-asset-weight" class="input-label">目標權重 (%)</label><input type="number" id="new-asset-weight" class="field-input" min="0" max="100" step="0.1" inputmode="decimal" placeholder="例如：10" required></div>
+            <div class="form-field form-field-submit"><button type="submit" id="btn-add-asset" class="btn btn-primary">＋ 新增資產</button></div>
+          </div>
+          <p id="add-form-error" class="form-error" role="alert" hidden></p>
+        </form>
+      </section>
+    </section>
+
+    <section id="panel-tools" class="tab-panel" role="tabpanel" aria-labelledby="tab-tools" data-panel="tools" hidden>
+      <section class="panel" aria-labelledby="templates-heading">
+        <div class="panel-header">
+          <div><h2 id="templates-heading" class="panel-title">常見配置範本</h2><p class="panel-desc">套用範本會立即更新資產、市值與目標權重</p></div>
+        </div>
+        <div id="template-grid" class="template-grid"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="data-tools-heading">
+        <div class="panel-header">
+          <div><h2 id="data-tools-heading" class="panel-title">資料工具</h2><p class="panel-desc">正規化、重設及匯出／匯入目前資料</p></div>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" id="btn-normalize-weights" class="btn btn-secondary">正規化目標權重</button>
+          <button type="button" id="btn-reset-default" class="btn btn-secondary">重設為預設假資料</button>
+          <button type="button" id="btn-export-csv" class="btn btn-secondary">匯出 CSV 報表</button>
+          <button type="button" id="btn-export-json" class="btn btn-secondary">匯出 JSON</button>
+          <button type="button" id="btn-import-json" class="btn btn-secondary">匯入 JSON</button>
+          <input type="file" id="import-file-input" accept=".json,application/json" hidden>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>純為個人目標比例試算工具，不構成任何個股買賣建議。</p>
+      <p class="footer-note">所有預設數字皆為假資料範例，資料僅儲存於您的瀏覽器本機（localStorage），不會上傳至任何伺服器。</p>
+    </div>
+  </footer>
+
+  <script src="js/calc.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
